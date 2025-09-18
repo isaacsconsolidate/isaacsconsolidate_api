@@ -1,0 +1,100 @@
+{% load i18n static %}
+<div class="datetime">
+    <div class="datetime-input" style="display: flex; align-items: center; gap: 10px;">
+        <div style="flex-grow: 1;">
+            <input type="{{ widget.type }}" name="{{ widget.name }}" 
+                {% if widget.value != None %}value="{{ widget.value|stringformat:'s' }}"{% endif %}
+                {% include "django/forms/widgets/attrs.html" %}
+                style="width: 100%;">
+        </div>
+        <div class="datetime-actions" style="white-space: nowrap;">
+            <button type="button" class="button set-now-btn" style="margin-right: 5px;">
+                {% trans 'Now' %}
+            </button>
+            <button type="button" class="button clear-btn">
+                {% trans 'Clear' %}
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+.datetime-actions {
+    margin-top: 5px;
+}
+.datetime-actions .button {
+    padding: 5px 10px;
+    background: #417690;
+    color: white;
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 12px;
+    line-height: 1.5;
+    display: inline-block;
+}
+.datetime-actions .button:hover {
+    background: #205067;
+}
+</style>
+
+<script>
+(function($) {
+    'use strict';
+    
+    function initDatetimeWidget() {
+        $('.datetime-input').each(function() {
+            const $widget = $(this);
+            const $input = $widget.find('input[type="datetime-local"]');
+            const $setNowBtn = $widget.find('.set-now-btn');
+            const $clearBtn = $widget.find('.clear-btn');
+            
+            // Remove any existing handlers to prevent duplicates
+            $setNowBtn.off('click');
+            $clearBtn.off('click');
+            
+            // Set to Now button
+            $setNowBtn.on('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const now = new Date();
+                // Convert to local datetime string in YYYY-MM-DDThh:mm format
+                const tzOffset = now.getTimezoneOffset() * 60000; // in milliseconds
+                const localISOTime = (new Date(now - tzOffset)).toISOString().slice(0, 16);
+                $input.val(localISOTime).trigger('change');
+                console.log('Set to now:', localISOTime);
+                return false;
+            });
+            
+            // Clear button
+            $clearBtn.on('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $input.val('').trigger('change');
+                console.log('Cleared datetime field');
+                return false;
+            });
+            
+            // Prevent form submission when clicking buttons
+            $setNowBtn.on('submit', function(e) { e.preventDefault(); return false; });
+            $clearBtn.on('submit', function(e) { e.preventDefault(); return false; });
+        });
+    }
+    
+    // Initialize when document is ready
+    $(document).ready(function() {
+        initDatetimeWidget();
+        
+        // Also initialize after a short delay to catch any dynamically loaded content
+        setTimeout(initDatetimeWidget, 500);
+    });
+    
+    // Reinitialize when the page changes (e.g., after saving)
+    if (typeof(django) !== 'undefined' && django.jQuery) {
+        django.jQuery(document).on('formset:added', initDatetimeWidget);
+    }
+    
+    // Make the function available globally for debugging
+    window.initDatetimeWidget = initDatetimeWidget;
+    
+})(django.jQuery || jQuery);
+</script>
